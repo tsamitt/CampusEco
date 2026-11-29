@@ -11,6 +11,7 @@ public class CampusEcoContext : DbContext
     public DbSet<PackageHistory> PackageHistory => Set<PackageHistory>();
     public DbSet<DeliveryCart> Carts => Set<DeliveryCart>();
     public DbSet<Operator> Operators { get; set; }
+    public DbSet<EndUser> EndUsers => Set<EndUser>();
 
     public DbSet<Building> Buildings => Set<Building>();
     public DbSet<UserPreferences> Preferences => Set<UserPreferences>();
@@ -35,6 +36,10 @@ public class CampusEcoContext : DbContext
         b.Entity<UserPreferences>().Property(p => p.FallbackPreference).HasConversion<string>();
 
         b.Entity<Package>().HasIndex(p => p.Barcode).IsUnique();
+        b.Entity<Package>().HasIndex(p => p.RecipientEmail);
+
+        b.Entity<EndUser>().ToTable("EndUsers");
+        b.Entity<EndUser>().HasIndex(u => u.Email).IsUnique();
         b.Entity<Package>().HasOne(p => p.Building).WithMany().HasForeignKey(p => p.BuildingCode);
         b.Entity<Package>().HasOne(p => p.Cart).WithMany(c => c.Packages).HasForeignKey(p => p.CartId);
         b.Entity<PackageHistory>().HasOne(h => h.Package).WithMany(p => p.History).HasForeignKey(h => h.PackageId);

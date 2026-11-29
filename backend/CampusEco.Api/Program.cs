@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using CampusEco.Api.Data;
+using CampusEco.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,9 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 // MySQL 8.4 LTS is the team version. The explicit version means the app starts even if MySQL is not running yet.
 builder.Services.AddDbContext<CampusEcoContext>(options =>
     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 4, 0))));
+
+// Signs and checks the end-user sign-in tokens.
+builder.Services.AddSingleton<TokenService>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
     // Enums travel as text, for example "En Route", matching the React pages.

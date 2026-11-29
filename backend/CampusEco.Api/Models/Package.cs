@@ -26,6 +26,10 @@ public class Package
 
     public string SpecialInstructions { get; set; } = "";
 
+    // Email of the person who receives this package (lower case). Matches EndUser.Email,
+    // so the End-User portal can show each person only their own packages.
+    public string? RecipientEmail { get; set; }
+
     public ICollection<PackageHistory> History { get; set; } = new List<PackageHistory>();
 
     // Courier who claimed this package (null while it waits in the route queue).

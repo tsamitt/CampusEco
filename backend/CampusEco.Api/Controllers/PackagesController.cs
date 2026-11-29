@@ -65,7 +65,10 @@ public class PackagesController : ControllerBase
             WeightLb = request.WeightLb,
             Priority = request.Priority,
             Status = PackageStatus.CheckedIn,
-            SpecialInstructions = request.SpecialInstructions
+            SpecialInstructions = request.SpecialInstructions,
+            RecipientEmail = string.IsNullOrWhiteSpace(request.RecipientEmail)
+                ? null
+                : request.RecipientEmail.Trim().ToLowerInvariant()
         };
         pkg.History.Add(new PackageHistory
         {
@@ -107,6 +110,9 @@ public class PackagesController : ControllerBase
         pkg.WeightLb = request.WeightLb;
         pkg.Priority = request.Priority;
         pkg.SpecialInstructions = request.SpecialInstructions;
+
+        if (!string.IsNullOrWhiteSpace(request.RecipientEmail))
+            pkg.RecipientEmail = request.RecipientEmail.Trim().ToLowerInvariant();
 
         await _db.SaveChangesAsync();
 

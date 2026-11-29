@@ -70,6 +70,11 @@ public class CreatePackageRequest
     public PackagePriority Priority { get; set; } = PackagePriority.Standard;
 
     [StringLength(500)] public string SpecialInstructions { get; set; } = "";
+
+    // Who receives the package. Their End-User account is matched by this email.
+    [StringLength(120)]
+    [RegularExpression(@"^[^\s@]+@mnsu\.edu$", ErrorMessage = "Recipient must use an @mnsu.edu email address.")]
+    public string? RecipientEmail { get; set; }
 }
 
 public class UpdatePackageRequest
@@ -96,6 +101,11 @@ public class UpdatePackageRequest
 
     [StringLength(500)]
     public string SpecialInstructions { get; set; } = "";
+
+    // Optional: leave out to keep the current recipient.
+    [StringLength(120)]
+    [RegularExpression(@"^[^\s@]+@mnsu\.edu$", ErrorMessage = "Recipient must use an @mnsu.edu email address.")]
+    public string? RecipientEmail { get; set; }
 }
 public class UpdateStatusRequest
 {

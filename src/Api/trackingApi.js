@@ -5,8 +5,41 @@
 // VITE_API_URL=http://localhost:5080
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5080") + "/api";
 
-// There is no end-user login yet, so every page acts as this one demo user.
-export const USER_ID = 1;
+// ---------------------------------------------------------------------
+// Sign-in session (kept in this browser). The token is sent with every API call,
+// and the API only returns packages addressed to the person it belongs to.
+// ---------------------------------------------------------------------
+const SESSION_KEY = "campuseco.endUserSession";
+
+export function getEndUserSession() {
+  try {
+    const session = JSON.parse(localStorage.getItem(SESSION_KEY));
+    return session && session.token && session.user ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setEndUserSession(session) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // Private browsing: the person has to sign in again next time.
+  }
+}
+
+export function clearEndUserSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // nothing to clear
+  }
+}
+
+function currentUserId() {
+  const session = getEndUserSession();
+  return session ? session.user.id : 0;
+}
 
 // Signature receipts have no API endpoint yet, so they are kept in this browser, keyed by barcode.
 const RECEIPTS_KEY = "campuseco.receipts";
@@ -24,12 +57,18 @@ function errorMessage(body, status) {
   return "Something went wrong (error " + status + ").";
 }
 
-async function request(path, options = {}) {
+// options.auth = true marks the sign-in and register calls, where a 401 just means "wrong password".
+async function request(path, { auth = false, ...options } = {}) {
   let response;
+  const session = getEndUserSession();
   try {
     response = await fetch(API_URL + path, {
       ...options,
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(session ? { Authorization: "Bearer " + session.token } : {}),
+        ...(options.headers || {}),
+      },
     });
   } catch {
     throw new Error(
@@ -38,6 +77,11 @@ async function request(path, options = {}) {
   }
 
   const body = await response.json().catch(() => null);
+  if (response.status === 401 && session && !auth) {
+    // The sign-in expired or is no longer valid: forget it and show the sign-in screen again.
+    clearEndUserSession();
+    window.location.reload();
+  }
   if (!response.ok) {
     const error = new Error(errorMessage(body, response.status));
     error.status = response.status;
@@ -116,7 +160,7 @@ function toPreferences(dto) {
 
 function fromPreferences(prefs) {
   return {
-    userId: USER_ID,
+    userId: currentUserId(),
     notifyEmail: !!prefs.notifyEmail,
     notifyText: !!prefs.notifyText,
     phone: prefs.phone || "",
@@ -142,24 +186,36 @@ export function buildNotifications(packages, limit) {
   return items.slice(0, limit);
 }
 
+// Account calls for the End-User portal.
+export const endUserApi = {
+  register: (data) => request("/endusers", { method: "POST", body: JSON.stringify(data), auth: true }),
+
+  signIn: (email, password) =>
+    request("/endusers/signin", { method: "POST", body: JSON.stringify({ email, password }), auth: true }),
+
+  // Checks the saved token with the API and returns the signed-in person.
+  me: () => request("/endusers/me", { auth: true }),
+};
+
 export const trackingApi = {
-  // Every package (there are no owners yet, so this is every package in the system).
-  packages: async () => (await request("/packages")).map(toPackage),
+  // Only the packages addressed to the signed-in person.
+  packages: async () => (await request("/my/packages")).map(toPackage),
 
   // One package by barcode, or null when the API says it does not exist.
   getPackage: async (barcode) => {
     try {
-      return toPackage(await request("/packages/" + encodeURIComponent(barcode)));
+      return toPackage(await request("/my/packages/" + encodeURIComponent(barcode)));
     } catch (error) {
       if (error.status === 404) return null;
       throw error;
     }
   },
 
-  // Used by the demo controls on the detail page. The courier portal does the same thing for real deliveries.
+  // Used by the demo controls on the detail page (only works on your own packages).
+  // The courier portal does the same thing for real deliveries.
   updateStatus: async (barcode, status, description) =>
     toPackage(
-      await request("/packages/" + encodeURIComponent(barcode) + "/status", {
+      await request("/my/packages/" + encodeURIComponent(barcode) + "/status", {
         method: "PATCH",
         body: JSON.stringify({ status, location: "Demo controls", description }),
       }),
@@ -168,7 +224,7 @@ export const trackingApi = {
   // Saved preferences, or the defaults when this user has not saved any yet.
   getPreferences: async () => {
     try {
-      return toPreferences(await request("/preferences/" + USER_ID));
+      return toPreferences(await request("/preferences/" + currentUserId()));
     } catch (error) {
       if (error.status === 404) return new window.CampusEco.Preferences();
       throw error;
@@ -177,7 +233,7 @@ export const trackingApi = {
 
   savePreferences: async (prefs) =>
     toPreferences(
-      await request("/preferences/" + USER_ID, { method: "PUT", body: JSON.stringify(fromPreferences(prefs)) }),
+      await request("/preferences/" + currentUserId(), { method: "PUT", body: JSON.stringify(fromPreferences(prefs)) }),
     ),
 
   saveReceipt: (barcode, receipt) => {

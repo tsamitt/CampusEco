@@ -1,6 +1,7 @@
 using CampusEco.Api.Data;
 using CampusEco.Api.Dtos;
 using CampusEco.Api.Models;
+using CampusEco.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -42,7 +43,22 @@ public class CartsController : ControllerBase
 public class PreferencesController : ControllerBase
 {
     private readonly CampusEcoContext _db;
-    public PreferencesController(CampusEcoContext db) => _db = db;
+    private readonly TokenService _tokens;
+    public PreferencesController(CampusEcoContext db, TokenService tokens)
+    {
+        _db = db;
+        _tokens = tokens;
+    }
+
+    // A signed-in person can only read and change their own preferences.
+    // Returns an error result to send back, or null when the token matches this user id.
+    private ActionResult? CheckSignedIn(int userId)
+    {
+        var signedIn = _tokens.UserIdFrom(Request);
+        if (signedIn is null) return Unauthorized(new { error = "Please sign in." });
+        if (signedIn.Value != userId) return StatusCode(403, new { error = "You can only use your own preferences." });
+        return null;
+    }
 
     private static PreferencesDto ToDto(UserPreferences p) => new(
         p.UserId, p.NotifyEmail, p.NotifyText, p.Phone, p.PreferredWindow,
@@ -52,6 +68,9 @@ public class PreferencesController : ControllerBase
     [HttpGet("{userId:int}")]
     public async Task<ActionResult<PreferencesDto>> Get(int userId)
     {
+        var denied = CheckSignedIn(userId);
+        if (denied is not null) return denied;
+
         var prefs = await _db.Preferences.FirstOrDefaultAsync(p => p.UserId == userId);
         if (prefs is null) return NotFound(new { error = "No preferences saved for that user" });
         return ToDto(prefs);
@@ -61,6 +80,9 @@ public class PreferencesController : ControllerBase
     [HttpPut("{userId:int}")]
     public async Task<ActionResult<PreferencesDto>> Save(int userId, PreferencesDto body)
     {
+        var denied = CheckSignedIn(userId);
+        if (denied is not null) return denied;
+
         if (body.NotifyText && string.IsNullOrWhiteSpace(body.Phone))
             return BadRequest(new { error = "A phone number is required for text notifications" });
 

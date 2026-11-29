@@ -104,3 +104,15 @@ Compiled with the .NET 10 compiler against stand-ins for Entity Framework, and t
 timestamps, validation messages) was checked with the real .NET serializer.
 **Not tested:** `dotnet restore` and a live run against MySQL, because NuGet was not reachable in the test environment.
 The first person to run it should report any restore or build error in the group chat; the likeliest fix is a package version.
+
+## End-user sign-in (tracking portal)
+
+People who receive packages sign in on the tracking pages and only see packages addressed to their own email.
+
+- Operators type the **Recipient Email** when checking a package in. It is saved in `Packages.RecipientEmail`.
+- `POST /api/endusers` registers, `POST /api/endusers/signin` signs in, `GET /api/endusers/me` checks a saved token.
+  Both of the first two return `{ user, token }`; React sends the token as `Authorization: Bearer <token>`.
+- `GET /api/my/packages`, `GET /api/my/packages/{barcode}` and `PATCH /api/my/packages/{barcode}/status` only return or change the signed-in person's packages. Someone else's barcode answers 404.
+- `/api/preferences/{userId}` needs the matching token (401 without one, 403 for someone else's id).
+- Tokens are signed with HMAC-SHA256 (`Services/TokenService.cs`, 7 day lifetime). Set `Auth:TokenSecret` in `appsettings.json` to your own long random text before deploying.
+- Demo accounts after re-running `01_schema.sql` and `02_seed.sql` (password `courier123` for both): `demo.student@mnsu.edu` (packages 1, 2, 3) and `second.student@mnsu.edu` (packages 4, 5).

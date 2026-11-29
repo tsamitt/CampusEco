@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS Preferences;
 DROP TABLE IF EXISTS Carts;
 DROP TABLE IF EXISTS Buildings;
 DROP TABLE IF EXISTS Operators;
+DROP TABLE IF EXISTS EndUsers;
 
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -48,8 +49,10 @@ CREATE TABLE Packages (
   CartId              INT          NULL,
   RouteIndex          INT          NOT NULL DEFAULT 0,
   SpecialInstructions VARCHAR(500) NOT NULL DEFAULT '',
+  RecipientEmail      VARCHAR(120) NULL,   -- who receives it; matches EndUsers.Email (lower case)
   PRIMARY KEY (Id),
   UNIQUE KEY UX_Packages_Barcode (Barcode),
+  KEY IX_Packages_Recipient (RecipientEmail),
   KEY IX_Packages_Status (Status),
   KEY IX_Packages_BuildingCode (BuildingCode),
   CONSTRAINT FK_Packages_Building FOREIGN KEY (BuildingCode) REFERENCES Buildings (Code),
@@ -104,6 +107,17 @@ CREATE TABLE Couriers (
   UNIQUE KEY UX_Couriers_Email (Email),
   CONSTRAINT CK_Couriers_Shift CHECK (Shift IN ('Morning','Midday','Afternoon')),
   CONSTRAINT CK_Couriers_Role CHECK (Role IN ('Driver','Walker'))
+) ENGINE=InnoDB;
+
+-- People who receive packages and sign in to the End-User tracking portal.
+CREATE TABLE EndUsers (
+  Id           INT          NOT NULL AUTO_INCREMENT,
+  Name         VARCHAR(80)  NOT NULL,
+  Email        VARCHAR(120) NOT NULL,
+  PasswordHash VARCHAR(200) NOT NULL,   -- PBKDF2 hash, never the plain password
+  RegisteredAt DATETIME(6)  NOT NULL,   -- stored in UTC
+  PRIMARY KEY (Id),
+  UNIQUE KEY UX_EndUsers_Email (Email)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Operators (

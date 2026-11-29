@@ -73,6 +73,20 @@ INSERT INTO Couriers (Id, Name, Email, PasswordHash, Shift, Role, RegisteredAt) 
    'pbkdf2-sha256$100000$Q2FtcHVzRWNvRGVtb1NhbA==$p0H7Lmx/pymMg0D3mqDtauaAf6NFk6w7vNXIEvSnAUo=', -- hash of "courier123"
   UTC_TIMESTAMP(6) - INTERVAL 3 DAY);
 
+-- Demo end users for the tracking portal (password for both: courier123).
+-- Preferences row UserId 1 above belongs to the first one.
+INSERT INTO EndUsers (Id, Name, Email, PasswordHash, RegisteredAt) VALUES
+  (1, 'Demo Student', 'demo.student@mnsu.edu',
+   'pbkdf2-sha256$100000$Q2FtcHVzRWNvRGVtb1NhbA==$p0H7Lmx/pymMg0D3mqDtauaAf6NFk6w7vNXIEvSnAUo=', -- hash of "courier123"
+   UTC_TIMESTAMP(6) - INTERVAL 3 DAY),
+  (2, 'Second Student', 'second.student@mnsu.edu',
+   'pbkdf2-sha256$100000$Q2FtcHVzRWNvRGVtb1NhbA==$p0H7Lmx/pymMg0D3mqDtauaAf6NFk6w7vNXIEvSnAUo=', -- hash of "courier123"
+   UTC_TIMESTAMP(6) - INTERVAL 3 DAY);
+
+-- Who each seed package is addressed to (so each student sees only their own).
+UPDATE Packages SET RecipientEmail = 'demo.student@mnsu.edu'   WHERE Id IN (1, 2, 3);
+UPDATE Packages SET RecipientEmail = 'second.student@mnsu.edu' WHERE Id IN (4, 5);
+
 -- The packages that are already Loaded, En Route or Delivered belong to the demo courier.
 -- Package 5 is Loaded, so it also needs a cart.
 UPDATE Packages SET CartId = 1 WHERE Id = 5;

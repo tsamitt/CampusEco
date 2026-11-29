@@ -20,6 +20,9 @@ function OperatorPackageInput() {
     const [building, setBuilding] = useState("");
     const [locker, setLocker] = useState("");
 
+    // Who receives the package (their End-User account is matched by this email).
+    const [recipientEmail, setRecipientEmail] = useState("");
+
     const [hasSpecialInstructions, setHasSpecialInstructions] =
         useState(false);
 
@@ -84,6 +87,7 @@ function OperatorPackageInput() {
             barcode: formattedBarcode,
             buildingCode: formattedBuilding,
             lockerId: selectedLocker,
+            recipientEmail: recipientEmail.trim().toLowerCase(),
 
             lengthIn: Number(length),
             widthIn: Number(width),
@@ -360,6 +364,25 @@ function OperatorPackageInput() {
                             {buildingError}
                         </p>
                     )}
+
+                    {/* Recipient */}
+
+                    <label htmlFor="recipient-email">
+                        Recipient Email
+                    </label>
+
+                    <input
+                        type="email"
+                        id="recipient-email"
+                        name="recipient-email"
+                        value={recipientEmail}
+                        onChange={(e) => setRecipientEmail(e.target.value)}
+                        placeholder="name@mnsu.edu"
+                        pattern="^[^\s@]+@mnsu\.edu$"
+                        title="Use the recipient's @mnsu.edu email address."
+                        maxLength={120}
+                        required
+                    />
 
                     {/* Campus Map */}
 
