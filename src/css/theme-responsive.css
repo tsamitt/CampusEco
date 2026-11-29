@@ -246,3 +246,38 @@ html[data-theme="dark"] .map-wrap {
 html[data-theme="dark"] .progress {
   background: #41364d;
 }
+/* Dark mode for authentication pages */
+html[data-theme="dark"] .operator-auth {
+  background: #24202e;
+  color: #f2edf8;
+}
+
+html[data-theme="dark"] .operator-auth p {
+  color: #f2edf8;
+}
+
+html[data-theme="dark"] .operator-auth-tabs button {
+  background: #68419a;
+  color: #fff;
+}
+
+html[data-theme="dark"] .operator-auth-tabs button.active {
+  background: #22543d;
+  color: #fff;
+}
+
+html[data-theme="dark"] .operator-auth .field-hint {
+  color: #c7bfd2;
+}
+
+html[data-theme="dark"] .operator-auth .is-error-text {
+  color: #ff9eae;
+}
+
+html[data-theme="dark"] .operator-auth .strength-meter {
+  background: #41364d;
+}
+html[data-theme="dark"] .operator-auth-tabs button.active {
+  background: #22543d !important;
+  color: #ffffff;
+}

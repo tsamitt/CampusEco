@@ -1,3 +1,5 @@
+
+import { useState, useEffect } from "react";
 import OperatorPackageInput from "./pages/OperatorPackageInput";
 import OperatorMain from "./pages/OperatorMain";
 import TrackingMain from "./pages/TrackingMain";
@@ -8,13 +10,12 @@ import CourierRegister from "./pages/CourierRegister";
 import CourierUpdate from "./pages/CourierUpdate";
 import { withEndUserGate } from "./components/EndUserGate";
 
-// The three End-User pages need a sign-in: people only see the packages addressed to them.
+// End-User authentication
 const TrackingMainGated = withEndUserGate(TrackingMain);
 const TrackingDetailGated = withEndUserGate(TrackingDetail);
 const TrackingPreferencesGated = withEndUserGate(TrackingPreferences);
 
-// Temporary routing: pick the page component from the last part of the URL path.
-// Anything not listed shows the operator dashboard (same default as before).
+// Page routing
 const ROUTES = {
   "operatorPackageInput.html": OperatorPackageInput,
   "tracking.html": TrackingMainGated,
@@ -29,6 +30,24 @@ function App() {
   const file = window.location.pathname.split("/").pop();
   const Page = ROUTES[file] || OperatorMain;
 
+  // Dark mode and light mode
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("campuseco-theme") === "dark"
+      ? "dark"
+      : "light"
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("campuseco-theme", theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((current) =>
+      current === "light" ? "dark" : "light"
+    );
+  }
+
   return (
     <>
       <header>
@@ -39,6 +58,14 @@ function App() {
             <li><a href="courier.html">Couriers</a></li>
             <li><a href="tracking.html">Package Tracking</a></li>
           </ul>
+
+          <button
+            type="button"
+            className="campuseco-theme-toggle"
+            onClick={toggleTheme}
+          >
+            {theme === "light" ? "Dark Mode" : "Light Mode"}
+          </button>
         </nav>
       </header>
 
